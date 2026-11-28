@@ -1,6 +1,8 @@
 <?php
 
 function show_board() {
+    // EL: Διαβάζει τη σκακιέρα από τη βάση και τη στέλνει ως JSON.
+    // EN: Reads the board from the database and sends it as JSON.
     global $mysqli;
 	
 	$sql = 'select * from board';
@@ -12,6 +14,8 @@ function show_board() {
 }
 
 function reset_board() {
+	// EL: Επαναφέρει την αρχική διάταξη και τη στέλνει ως JSON.
+	// EN: Restores the starting position and sends it as JSON.
 	global $mysqli;
 	
 	$sql = 'call clean_board()';

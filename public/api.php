@@ -34,6 +34,8 @@ if (preg_match('#^/v1/board$#D', $path)) {
 }
 
 function handle_board($method) {
+    // EL: Χειρίζεται την ανάγνωση της σκακιέρας με GET και την επαναφορά της με POST.
+    // EN: Handles GET to read the board and POST to reset it.
     if($method=='GET') {
            show_board();
     } else if ($method=='POST') {
@@ -44,15 +46,21 @@ function handle_board($method) {
 }
 
 function handle_piece($method, $x,$y,$input) {
+    // EL: Εμφανίζει τις συντεταγμένες και τα δεδομένα του αιτήματος για δοκιμή.
+    // EN: Prints the square coordinates and request data for debugging.
     print("x=$x, y=$y");
     print_r($input);
 }
 
 function handle_player($method, $p,$input) {
+    // EL: Δεσμεύει τον χειριστή για αιτήματα παικτών. Η υλοποίηση εκκρεμεί.
+    // EN: Placeholder for handling player requests.
     ;
 }
 
 function handle_status($method) {
+    // EL: Επιστρέφει την κατάσταση του παιχνιδιού για αιτήματα GET.
+    // EN: Returns the game status for GET requests.
     if($method=='GET') {
         show_status();
     } else {
