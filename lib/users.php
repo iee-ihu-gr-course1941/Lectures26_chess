@@ -56,3 +56,31 @@ function set_user(string $color, $input): void {
     $statement->execute();
     echo json_encode($statement->get_result()->fetch_all(MYSQLI_ASSOC), JSON_PRETTY_PRINT);
 }
+
+function current_color($token): ?string {
+    // EL: Βρίσκει το χρώμα ενός ενεργού παίκτη από το token του.
+    // EN: Finds an active player's color from their token.
+    global $mysqli;
+
+    if (!is_string($token) || $token === '') {
+        return null;
+    }
+
+    $statement = $mysqli->prepare('SELECT piece_color FROM players
+        WHERE token = ? AND username IS NOT NULL
+          AND last_action >= NOW() - INTERVAL 5 MINUTE');
+    $statement->bind_param('s', $token);
+    $statement->execute();
+    $player = $statement->get_result()->fetch_assoc();
+    return $player['piece_color'] ?? null;
+}
+
+function touch_player(string $token): void {
+    // EL: Ανανεώνει τον χρόνο τελευταίας ενέργειας μετά από επιτυχημένη κίνηση.
+    // EN: Refreshes the last activity time after a successful move.
+    global $mysqli;
+
+    $statement = $mysqli->prepare('UPDATE players SET last_action = NOW() WHERE token = ?');
+    $statement->bind_param('s', $token);
+    $statement->execute();
+}

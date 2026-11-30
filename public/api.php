@@ -13,6 +13,12 @@ $path = rtrim($_SERVER['PATH_INFO'] ?? '', '/');
 // EN: Alternative for the built-in PHP server (php -S).
 
 $input = json_decode(file_get_contents('php://input'), true);
+if (!is_array($input)) {
+    $input = [];
+}
+if (isset($_SERVER['HTTP_APP_TOKEN'])) {
+    $input['token'] = $_SERVER['HTTP_APP_TOKEN'];
+}
 
 // EL: Κάθε έκφραση ελέγχει ολόκληρο το PATH_INFO.
 // EN: Each expression matches the entire PATH_INFO value.
@@ -20,9 +26,9 @@ $input = json_decode(file_get_contents('php://input'), true);
 // EN: Trailing slashes are removed before matching.
 
 if (preg_match('#^/v1/board$#D', $path)) {
-      handle_board($method);
+      handle_board($method, $input['token'] ?? null);
 } elseif (preg_match('#^/v1/board/piece/([1-8])/([1-8])$#D', $path, $matches)) {
-     handle_piece($method, $matches[1], $matches[2], $input);
+     handle_piece($method, (int) $matches[1], (int) $matches[2], $input);
 } elseif (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
 } elseif (preg_match('#^/v1/players(?:/([BW]))?$#D', $path, $matches)) {
@@ -33,11 +39,11 @@ if (preg_match('#^/v1/board$#D', $path)) {
     exit;
 }
 
-function handle_board($method) {
+function handle_board($method, $token) {
     // EL: Χειρίζεται την ανάγνωση της σκακιέρας με GET και την επαναφορά της με POST.
     // EN: Handles GET to read the board and POST to reset it.
     if($method=='GET') {
-           show_board();
+           show_board($token);
     } else if ($method=='POST') {
            reset_board();
     } else {
@@ -45,11 +51,17 @@ function handle_board($method) {
     }
 }
 
-function handle_piece($method, $x,$y,$input) {
-    // EL: Εμφανίζει τις συντεταγμένες και τα δεδομένα του αιτήματος για δοκιμή.
-    // EN: Prints the square coordinates and request data for debugging.
-    print("x=$x, y=$y");
-    print_r($input);
+function handle_piece($method, $x, $y, $input) {
+    // EL: Διαβάζει ένα τετράγωνο με GET ή εκτελεί κίνηση με PUT.
+    // EN: Reads a square with GET or plays a move with PUT.
+    if ($method === 'GET') {
+        show_piece($x, $y);
+    } elseif ($method === 'PUT') {
+        move_piece($x, $y, $input['x'] ?? null, $input['y'] ?? null, $input['token'] ?? null);
+    } else {
+        header('Allow: GET, PUT');
+        http_response_code(405);
+    }
 }
 
 function handle_player($method, $color, $input) {

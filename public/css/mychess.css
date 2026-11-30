@@ -1,9 +1,21 @@
 #chess_table td {width: 3em; height:3em;
-    border:1px solid black;text-align:center;}
+    border:1px solid black;text-align:center;position:relative;}
 #chess_table {border-collapse: collapse;}
+
+.square_coordinates {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    padding: 0 2px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.9);
+    color: #222;
+    font-size: 0.625rem;
+    line-height: 1.1;
+    pointer-events: none;
+}
 
 td.B_square {background-color:#DDD;}
 td.W_square {background-color:#FFF;}
 
 img.piece {width: 2.1em; height:2.8em;}
-

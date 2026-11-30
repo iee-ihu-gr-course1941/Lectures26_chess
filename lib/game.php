@@ -69,3 +69,11 @@ function update_game_status(): void {
         $statement->execute();
     }
 }
+
+function read_status(): array {
+    // EL: Διαβάζει την τρέχουσα κατάσταση για τους ελέγχους της κίνησης.
+    // EN: Reads the current game state for move validation.
+    global $mysqli;
+
+    return $mysqli->query('SELECT * FROM game_status')->fetch_assoc() ?? [];
+}
