@@ -14,13 +14,15 @@ function show_board() {
 }
 
 function reset_board() {
-	// EL: Επαναφέρει την αρχική διάταξη και τη στέλνει ως JSON.
-	// EN: Restores the starting position and sends it as JSON.
-	global $mysqli;
-	
-	$sql = 'call clean_board()';
-	$mysqli->query($sql);
-	show_board();
+    // EL: Επαναφέρει τη σκακιέρα, αδειάζει τις θέσεις και στέλνει τη νέα διάταξη ως JSON.
+    // EN: Restores the board, clears both player slots, and sends the new position as JSON.
+    global $mysqli;
+
+    $mysqli->query('CALL clean_board()');
+    $mysqli->query('UPDATE players SET username = NULL, token = NULL, last_action = NULL');
+    $mysqli->query("UPDATE game_status SET status = 'not active', p_turn = NULL,
+        result = NULL, last_change = NOW()");
+    show_board();
 }
 
 ?>

@@ -30,6 +30,14 @@
 </form>
 <pre id="game_info" aria-live="polite"></pre>
 <p id="login_error" class="text-danger" role="status"></p>
+<div id="move_div" class="my-3" hidden>
+    <label for="the_move">Move (x1 y1 x2 y2)</label>
+    <input id="the_move" placeholder="5 2 5 4">
+    <button id="do_move" class="btn btn-primary" type="button" disabled>
+        Move
+    </button>
+    <small class="d-block">Sending a move is covered in the next lesson.</small>
+</div>
 <button id="refresh_board" class="btn btn-outline-primary" type="button">Refresh board</button>
 <button id="chess_reset" class="btn btn-primary" type="button">Reset</button>
 

@@ -31,6 +31,9 @@ function set_user(string $color, $input): void {
         return;
     }
 
+    expire_players();
+    expire_game();
+
     $token = bin2hex(random_bytes(16));
     $statement = $mysqli->prepare('UPDATE players
         SET username = ?, token = ?, last_action = NOW()
@@ -38,7 +41,10 @@ function set_user(string $color, $input): void {
     $statement->bind_param('sss', $username, $token, $color);
     $statement->execute();
 
-    if ($statement->affected_rows !== 1) {
+    $joined = $statement->affected_rows === 1;
+    update_game_status();
+
+    if (!$joined) {
         http_response_code(400);
         echo json_encode(['errormesg' => 'This color is unavailable. Choose another color.']);
         return;

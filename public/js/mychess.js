@@ -9,6 +9,7 @@ $( function() {
     $('#chess_reset').click(reset_board);
     $('#refresh_board').click(fill_board);
     $('#game_initializer').submit(login_to_game);
+    game_status_update();
 }
 );
 
@@ -48,16 +49,34 @@ function fill_board() {
 }
 
 function reset_board() {
-	// EL: Στέλνει αίτημα επαναφοράς και εμφανίζει τη διάταξη που επιστρέφει το API.
-	// EN: Requests a board reset and displays the position returned by the API.
-	$.ajax(
-		{   method: 'post',
-            url: "api.php/v1/board/", 
-		 success: fill_board_by_data 
-		}
-		);
+    // EL: Ζητά από το API να επαναφέρει τη σκακιέρα και να αδειάσει τις θέσεις.
+    // EN: Asks the API to reset the board and clear the player slots.
+    $.ajax({
+        url: 'api.php/v1/board/',
+        method: 'POST',
+        dataType: 'json',
+        success: reset_result
+    });
 }
 
+function reset_result(board) {
+    // EL: Επιστρέφει στη φόρμα εισόδου και εμφανίζει την αρχική διάταξη.
+    // EN: Returns to the join form and displays the starting position.
+    leave_game();
+    game_status = {status: 'not active', p_turn: null};
+    update_info();
+    fill_board_by_data(board);
+}
+
+function leave_game() {
+    // EL: Καθαρίζει τα στοιχεία του παίκτη και δείχνει ξανά τη φόρμα εισόδου.
+    // EN: Clears the player details and shows the join form again.
+    me = null;
+    $('#the_move').val('');
+    $('#login_error').empty();
+    $('#game_initializer').show();
+    draw_empty_board('W');
+}
 
 function fill_board_by_data(data) {
 	// EL: Ενημερώνει το χρώμα κάθε τετραγώνου και την εικόνα του κομματιού από τα δεδομένα του API.
@@ -125,14 +144,66 @@ function login_error(request) {
 function update_info() {
     // EL: Εμφανίζει τα στοιχεία του παίκτη και, όταν υπάρχει, την κατάσταση του παιχνιδιού.
     // EN: Displays the player details and the game state when available.
-    var info = "I am Player: " + me.piece_color + ", my name is " + me.username + ", Token=" + me.token;
+    var info = '';
+    if (me !== null) {
+        info = "I am Player: " + me.piece_color + ", my name is " + me.username + ", Token=" + me.token;
+    }
 
     if (game_status !== null) {
-        info += "\nGame state: " + game_status.status;
+        if (info !== '') {
+            info += "\n";
+        }
+        info += "Game state: " + game_status.status;
         if (game_status.p_turn !== null) {
             info += ", " + game_status.p_turn + " must play now.";
         }
     }
 
     $('#game_info').text(info);
+
+    // EL: Δείχνει τη φόρμα κίνησης μόνο όταν παίζει ο συνδεδεμένος παίκτης.
+    // EN: Shows the move form only when it is the signed-in player's turn.
+    var can_move = me !== null && game_status !== null
+        && game_status.status === 'started'
+        && game_status.p_turn === me.piece_color;
+    $('#move_div').prop('hidden', !can_move);
+}
+
+function game_status_update() {
+    // EL: Ζητά την κατάσταση του παιχνιδιού και πριν από την είσοδο.
+    // EN: Requests the game state even before the player joins.
+    $.ajax({
+        url: 'api.php/v1/status/',
+        dataType: 'json',
+        cache: false,
+        success: update_status,
+        complete: schedule_status_update
+    });
+}
+
+function schedule_status_update() {
+    // EL: Προγραμματίζει τον επόμενο έλεγχο τέσσερα δευτερόλεπτα μετά την απόκριση.
+    // EN: Schedules the next poll four seconds after the request finishes.
+    setTimeout(game_status_update, 4000);
+}
+
+function update_status(data) {
+    // EL: Ενημερώνει την ένδειξη κατάστασης και ανανεώνει τη σκακιέρα όταν αλλάξει η σειρά ή η κατάσταση.
+    // EN: Updates the game status display and reloads the board when the state or turn changes.
+    if (data.length === 0) {
+        return;
+    }
+
+    var status = data[0];
+    if (me !== null && (status.status === 'not active' || status.status === 'aborted')) {
+        leave_game();
+        game_status = null;
+    }
+
+    if (game_status === null || game_status.status !== status.status
+        || game_status.p_turn !== status.p_turn || game_status.last_change !== status.last_change) {
+        fill_board();
+    }
+    game_status = status;
+    update_info();
 }
