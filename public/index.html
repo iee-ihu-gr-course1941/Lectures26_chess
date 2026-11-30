@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="description" content="">
     <meta name="author" content="">
-    <title>WebDev: Chess 2</title>
+    <title>WebDev: Chess 3</title>
 
     <!-- Bootstrap core CSS -->
     <link href="vendor/bootstrap-5.3.9.min.css" rel="stylesheet">
@@ -18,7 +18,20 @@
 <h1>Chess</h1>
 <div id='chess_board'>
 </div>
-<button id='chess_reset' class='btn btn-primary'>Reset</button><br>
+<form id="game_initializer" class="my-3">
+    <label for="username">Username</label>
+    <input id="username" maxlength="20" required>
+    <label for="pcolor">Color</label>
+    <select id="pcolor">
+        <option value="W">White</option>
+        <option value="B">Black</option>
+    </select>
+    <button id="chess_login" class="btn btn-primary" type="submit">Join game</button>
+</form>
+<pre id="game_info" aria-live="polite"></pre>
+<p id="login_error" class="text-danger" role="status"></p>
+<button id="refresh_board" class="btn btn-outline-primary" type="button">Refresh board</button>
+<button id="chess_reset" class="btn btn-primary" type="button">Reset</button>
 
 </body>
 </html>

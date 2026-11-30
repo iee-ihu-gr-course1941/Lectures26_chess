@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../lib/dbconnect.php';
 require_once __DIR__ . '/../lib/board.php';
 require_once __DIR__ . '/../lib/game.php';
+require_once __DIR__ . '/../lib/users.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = rtrim($_SERVER['PATH_INFO'] ?? '', '/');
@@ -25,8 +26,7 @@ if (preg_match('#^/v1/board$#D', $path)) {
 } elseif (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
 } elseif (preg_match('#^/v1/players(?:/([BW]))?$#D', $path, $matches)) {
-    $players = isset($matches[1]) ? [$matches[1]] : [];
-    handle_player($method, $players, $input);
+    handle_player($method, $matches[1] ?? null, $input);
 } else {
     header('HTTP/1.1 404 Not Found');
     print '<h1>Page not found</h1>';
@@ -52,10 +52,17 @@ function handle_piece($method, $x,$y,$input) {
     print_r($input);
 }
 
-function handle_player($method, $p,$input) {
-    // EL: Δεσμεύει τον χειριστή για αιτήματα παικτών. Η υλοποίηση εκκρεμεί.
-    // EN: Placeholder for handling player requests.
-    ;
+function handle_player($method, $color, $input) {
+    // EL: Διαβάζει παίκτες με GET ή συνδέει παίκτη στο επιλεγμένο χρώμα με PUT.
+    // EN: Reads players with GET or joins the selected color with PUT.
+    if ($method === 'GET') {
+        show_users($color);
+    } elseif ($method === 'PUT' && $color !== null) {
+        set_user($color, $input);
+    } else {
+        header($color === null ? 'Allow: GET' : 'Allow: GET, PUT');
+        header('HTTP/1.1 405 Method Not Allowed');
+    }
 }
 
 function handle_status($method) {
