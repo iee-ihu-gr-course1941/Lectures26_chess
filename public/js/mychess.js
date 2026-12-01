@@ -1,5 +1,6 @@
 var me = null;
 var game_status = null;
+var board = [];
 var status_timer = null;
 var board_request = null;
 var move_pending = false;
@@ -13,6 +14,9 @@ $( function() {
     $('#refresh_board').click(fill_board);
     $('#game_initializer').submit(login_to_game);
     $('#do_move').click(do_move);
+    $('#do_move2').click(do_move2);
+    $('#the_move_src').change(update_moves_selector);
+    $('#chess_board').on('click', '.chess_square', click_on_piece);
     game_status_update();
 }
 );
@@ -54,6 +58,7 @@ function fill_board() {
         url: 'api.php/v1/board/',
         dataType: 'json',
         cache: false,
+        headers: me === null ? {} : {'App-Token': me.token},
         success: fill_board_by_data
     });
 }
@@ -97,6 +102,7 @@ function leave_game() {
 function fill_board_by_data(data) {
 	// EL: Ενημερώνει το χρώμα κάθε τετραγώνου και την εικόνα του κομματιού από τα δεδομένα του API.
 	// EN: Updates each square's color and piece image using the API response.
+    board = data;
 	for(var i=0;i<data.length;i++) {
 		var o = data[i];
 		var id = '#square_'+ o.x +'_' + o.y;
@@ -104,6 +110,7 @@ function fill_board_by_data(data) {
         var im = (o.piece!=null)?'<img src="images/'+c+'.png" class="piece">':'';
 		$(id).addClass(o.b_color+'_square').children('.square_piece').html(im);
 	}
+    update_moves_selector();
 }
 
 function login_to_game(event) {
@@ -178,6 +185,7 @@ function update_info() {
     // EL: Δείχνει τη φόρμα κίνησης μόνο όταν παίζει ο συνδεδεμένος παίκτης.
     // EN: Shows the move form only when it is the signed-in player's turn.
     $('#move_div').prop('hidden', !is_my_turn());
+    update_moves_selector();
 }
 
 function is_my_turn() {
@@ -251,7 +259,7 @@ function send_move(coords) {
     var [x1, y1, x2, y2] = coords.map(Number);
     move_pending = true;
     $('#move_error').empty();
-    $('#do_move, #chess_reset').prop('disabled', true);
+    $('#do_move, #do_move2, #chess_reset').prop('disabled', true);
     $.ajax({
         url: 'api.php/v1/board/piece/' + x1 + '/' + y1,
         method: 'PUT',
@@ -287,6 +295,7 @@ function finish_move() {
     // EN: Re-enables the buttons after the request completes.
     move_pending = false;
     $('#do_move, #chess_reset').prop('disabled', false);
+    update_moves_selector();
 }
 
 function move_error(request) {
@@ -298,6 +307,67 @@ function move_error(request) {
 function clear_move() {
     // EL: Καθαρίζει τις συντεταγμένες και το μήνυμα κίνησης.
     // EN: Clears the coordinates and move message.
-    $('#the_move').val('');
+    $('#the_move, #the_move_src').val('');
+    update_moves_selector();
     $('#move_error').empty();
+}
+
+function click_on_piece() {
+    // EL: Επιλέγει αφετηρία από το τετράγωνο που πατήθηκε.
+    // EN: Selects the source from the clicked square.
+    if (is_my_turn() && !move_pending) {
+        var [, x, y] = this.id.split('_');
+
+        if ($(this).hasClass('pmove')) {
+             var select = $('#the_move_dest');
+             select.val(x +' '+y);
+             // do_move2();
+             send_move( ($('#the_move_src').val().trim() + ' ' + x + ' ' +y).split(/\s+/));
+             return;
+        }
+
+        $('#the_move_src').val(x + ' ' + y);
+        update_moves_selector();
+    }
+}
+
+function update_moves_selector() {
+    // EL: Γεμίζει τη λίστα και επισημαίνει τους διαθέσιμους προορισμούς.
+    // EN: Populates the list and highlights the available destinations.
+    var source = $('#the_move_src').val().trim();
+    var select = $('#the_move_dest');
+    var selected = select.val();
+    select.empty();
+    $('#do_move2').prop('disabled', true);
+    $('.chess_square').removeClass('tomove pmove');
+    if (!is_my_turn() || !/^[1-8]\s+[1-8]$/.test(source)) {
+        return;
+    }
+
+    var [x, y] = source.split(/\s+/).map(Number);
+    var square = board.find(row => Number(row.x) === x && Number(row.y) === y);
+    if (!square?.moves?.length) {
+        return;
+    }
+
+    $('#square_' + x + '_' + y).addClass('tomove');
+    for (var move of square.moves) {
+        var value = move.x + ' ' + move.y;
+        select.append($('<option>').val(value).text(value));
+        $('#square_' + move.x + '_' + move.y).addClass('pmove');
+    }
+    if (square.moves.some(move => move.x + ' ' + move.y === selected)) {
+        select.val(selected);
+    }
+    $('#do_move2').prop('disabled', move_pending);
+
+}
+
+function do_move2() {
+    // EL: Στέλνει την κίνηση με τις συντεταγμένες από τα πεδία επιλογής.
+    // EN: Sends the move using the coordinates from the selection controls.
+    var destination = $('#the_move_dest').val();
+    if (destination !== null) {
+        send_move(($('#the_move_src').val().trim() + ' ' + destination).split(/\s+/));
+    }
 }

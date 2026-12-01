@@ -91,11 +91,35 @@ function show_piece($x, $y): void {
     echo json_encode($statement->get_result()->fetch_all(MYSQLI_ASSOC), JSON_PRETTY_PRINT);
 }
 
-function show_board(): void {
-    // EL: Επιστρέφει την τρέχουσα διάταξη της σκακιέρας ως JSON.
-    // EN: Returns the current board position as JSON.
+function show_board($token = null): void {
+    // EL: Επιστρέφει τη σκακιέρα με επιλογές κίνησης στη σειρά του παίκτη.
+    // EN: Returns the board with move choices on the player's turn.
+    $color = current_color($token);
+    $status = read_status();
+    $rows = ($color !== null && ($status['status'] ?? null) === 'started'
+        && $status['p_turn'] === $color) ? show_board_by_player($color) : read_board();
+
     header('Content-Type: application/json; charset=UTF-8');
-    echo json_encode(read_board(), JSON_PRETTY_PRINT);
+    echo json_encode($rows, JSON_PRETTY_PRINT);
+}
+
+function show_board_by_player(string $color): array {
+    // EL: Προσθέτει τις επιλογές κίνησης στα κομμάτια του παίκτη.
+    // EN: Adds move choices to the player's pieces.
+    $rows = read_board();
+    $board = convert_board($rows);
+    add_valid_moves_to_board($board, $color);
+    return $rows;
+}
+
+function add_valid_moves_to_board(array &$board, string $color): void {
+    // EL: Υπολογίζει τους διαθέσιμους προορισμούς για το χρώμα του παίκτη.
+    // EN: Computes the available destinations for the player's color.
+    for ($x = 1; $x <= 8; $x++) {
+        for ($y = 1; $y <= 8; $y++) {
+            add_valid_moves_to_piece($board, $color, $x, $y);
+        }
+    }
 }
 
 function read_board(): array {

@@ -19,3 +19,6 @@ td.B_square {background-color:#DDD;}
 td.W_square {background-color:#FFF;}
 
 img.piece {width: 2.1em; height:2.8em;}
+
+#chess_table td.tomove {background-color: #8bbcff;}
+#chess_table td.pmove {background-color: #ffdf73;}
