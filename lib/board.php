@@ -91,32 +91,11 @@ function show_piece($x, $y): void {
     echo json_encode($statement->get_result()->fetch_all(MYSQLI_ASSOC), JSON_PRETTY_PRINT);
 }
 
-function show_board($token = null): void {
-    // EL: Επιλέγει την κοινή ή την εμπλουτισμένη σκακιέρα ανάλογα με το token.
-    // EN: Selects the public or player-specific board based on the token.
-    $color = current_color($token);
-    if ($color !== null) {
-        show_board_by_player($color);
-        return;
-    }
-
+function show_board(): void {
+    // EL: Επιστρέφει την τρέχουσα διάταξη της σκακιέρας ως JSON.
+    // EN: Returns the current board position as JSON.
     header('Content-Type: application/json; charset=UTF-8');
     echo json_encode(read_board(), JSON_PRETTY_PRINT);
-}
-
-function show_board_by_player(string $color): void {
-    // EL: Προσθέτει διαθέσιμες κινήσεις μόνο στη σειρά του παίκτη.
-    // EN: Adds available moves only on the player's turn.
-    $original_board = read_board();
-    $status = read_status();
-
-    if (($status['status'] ?? null) === 'started' && $status['p_turn'] === $color) {
-        $board = convert_board($original_board);
-        add_valid_moves_to_board($board, $color);
-    }
-
-    header('Content-Type: application/json; charset=UTF-8');
-    echo json_encode($original_board, JSON_PRETTY_PRINT);
 }
 
 function read_board(): array {
@@ -125,19 +104,6 @@ function read_board(): array {
     global $mysqli;
 
     return $mysqli->query('SELECT * FROM board')->fetch_all(MYSQLI_ASSOC);
-}
-
-function add_valid_moves_to_board(&$board,$b) {
-	// EL: Προσθέτει τις δυνατές κινήσεις στα κομμάτια του παίκτη.
-	// EN: Adds possible moves to the player’s pieces.
-	$number_of_moves=0;
-
-	for($x=1;$x<9;$x++) {
-		for($y=1;$y<9;$y++) {
-			$number_of_moves+=add_valid_moves_to_piece($board,$b,$x,$y);
-		}
-	}
-	return($number_of_moves);
 }
 
 function add_valid_moves_to_piece(&$board,$b,$x,$y) {
@@ -158,25 +124,95 @@ function add_valid_moves_to_piece(&$board,$b,$x,$y) {
 }
 
 function king_moves(&$board,$b,$x,$y) {
-	// EL: Διατηρεί τη θέση για τις κινήσεις βασιλιά στο διδακτικό παράδειγμα.
-	// EN: Reserves the king move generator in the teaching example.
-	return(0);
+	// EL: Υπολογίζει τα γειτονικά τετράγωνα στα οποία μπορεί να κινηθεί ο βασιλιάς.
+	// EN: Finds the king's adjacent destinations.
+	$directions = [
+		[1,0],
+		[-1,0],
+		[0,1],
+		[0,-1],
+		[1,1],
+		[-1,1],
+		[1,-1],
+		[-1,-1]
+	];
+	$moves=[];
+	foreach($directions as $direction) {
+		$i=$x+$direction[0];
+		$j=$y+$direction[1];
+		if ( $i>=1 && $i<=8 && $j>=1 && $j<=8 && $board[$i][$j]['piece_color'] != $b) {
+			$move=['x'=>$i, 'y'=>$j];
+			$moves[]=$move;
+		}
+	}
+	$board[$x][$y]['moves'] = $moves;
+	return(sizeof($moves));
 }
+
 function queen_moves(&$board,$b,$x,$y) {
-	// EL: Διατηρεί τη θέση για τις κινήσεις βασίλισσας στο διδακτικό παράδειγμα.
-	// EN: Reserves the queen move generator in the teaching example.
-	return(0);
+	// EL: Υπολογίζει τις ευθείες και διαγώνιες κινήσεις της βασίλισσας.
+	// EN: Finds the queen's straight and diagonal moves.
+	$directions = [
+		[1,0],
+		[-1,0],
+		[0,1],
+		[0,-1],
+		[1,1],
+		[-1,1],
+		[1,-1],
+		[-1,-1]
+	];
+	return(bishop_rook_queen_moves($board,$b,$x,$y,$directions));
 }
+
+function bishop_rook_queen_moves(&$board,$b,$x,$y,$directions) {
+	// EL: Ακολουθεί κάθε κατεύθυνση μέχρι το όριο ή το πρώτο κομμάτι.
+	// EN: Follows each direction until the edge or the first piece.
+	$moves=[];
+
+	foreach($directions as $direction) {
+		for($i=$x+$direction[0],$j=$y+$direction[1]; $i>=1 && $i<=8 && $j>=1 && $j<=8; $i+=$direction[0], $j+=$direction[1]) {
+			if( $board[$i][$j]['piece_color'] == null ){
+				$move=['x'=>$i, 'y'=>$j];
+				$moves[]=$move;
+			} else if ( $board[$i][$j]['piece_color'] != $b) {
+				$move=['x'=>$i, 'y'=>$j];
+				$moves[]=$move;
+				// EL: Η κίνηση σταματά στο κομμάτι που αιχμαλωτίζεται.
+				// EN: The move stops at the captured piece.
+				break;
+			} else if ( $board[$i][$j]['piece_color'] == $b) {
+				break;
+			}
+		}
+
+	}
+	$board[$x][$y]['moves'] = $moves;
+	return(sizeof($moves));
+}
+
 function rook_moves(&$board,$b,$x,$y) {
-	// EL: Διατηρεί τη θέση για τις κινήσεις πύργου στο διδακτικό παράδειγμα.
-	// EN: Reserves the rook move generator in the teaching example.
-	return(0);
+	// EL: Υπολογίζει τις οριζόντιες και κατακόρυφες κινήσεις του πύργου.
+	// EN: Finds the rook's horizontal and vertical moves.
+	$directions = [
+		[1,0],
+		[-1,0],
+		[0,1],
+		[0,-1]
+	];
+	return(bishop_rook_queen_moves($board,$b,$x,$y,$directions));
 }
 
 function bishop_moves(&$board,$b,$x,$y) {
-	// EL: Διατηρεί τη θέση για τις κινήσεις αξιωματικού στο διδακτικό παράδειγμα.
-	// EN: Reserves the bishop move generator in the teaching example.
-	return(0);
+	// EL: Υπολογίζει τις διαγώνιες κινήσεις του αξιωματικού.
+	// EN: Finds the bishop's diagonal moves.
+	$directions = [
+		[1,1],
+		[-1,1],
+		[1,-1],
+		[-1,-1]
+	];
+	return(bishop_rook_queen_moves($board,$b,$x,$y,$directions));
 }
 
 function knight_moves(&$board,$b,$x,$y) {
@@ -207,8 +243,8 @@ function knight_moves(&$board,$b,$x,$y) {
 }
 
 function pawn_moves(&$board,$b,$x,$y) {
-	// EL: Υπολογίζει τα μπροστινά βήματα του πιονιού σε κενά τετράγωνα.
-	// EN: Finds the pawn’s forward steps to empty squares.
+	// EL: Υπολογίζει τα μπροστινά βήματα και τις διαγώνιες αιχμαλωτίσεις του πιονιού.
+	// EN: Finds the pawn’s forward moves and diagonal captures.
 
 	$direction=($b=='W')?1:-1;
 	$start_row = ($b=='W')?2:7;
@@ -223,6 +259,18 @@ function pawn_moves(&$board,$b,$x,$y) {
 			$moves[]=$move;
 		}
 	}
+
+	// EL: Το πιόνι αιχμαλωτίζει αντίπαλο κομμάτι διαγώνια.
+	// EN: A pawn captures an opposing piece diagonally.
+	if($next_row>=1 && $next_row<=8) {
+		for($i=$x-1;$i<=$x+1;$i+=2) {
+			if($i>=1 && $i<=8 && $board[$i][$next_row]['piece_color']!== null && $board[$i][$next_row]['piece_color'] !== $b) {
+				$move=['x'=>$i, 'y'=>$next_row];
+				$moves[]=$move;
+			}
+		}
+	}
+
 	$board[$x][$y]['moves'] = $moves;
 	return(sizeof($moves));
 

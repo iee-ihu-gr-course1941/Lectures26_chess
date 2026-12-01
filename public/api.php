@@ -26,7 +26,7 @@ if (isset($_SERVER['HTTP_APP_TOKEN'])) {
 // EN: Trailing slashes are removed before matching.
 
 if (preg_match('#^/v1/board$#D', $path)) {
-      handle_board($method, $input['token'] ?? null);
+      handle_board($method);
 } elseif (preg_match('#^/v1/board/piece/([1-8])/([1-8])$#D', $path, $matches)) {
      handle_piece($method, (int) $matches[1], (int) $matches[2], $input);
 } elseif (preg_match('#^/v1/status$#D', $path)) {
@@ -39,11 +39,11 @@ if (preg_match('#^/v1/board$#D', $path)) {
     exit;
 }
 
-function handle_board($method, $token) {
+function handle_board($method) {
     // EL: Χειρίζεται την ανάγνωση της σκακιέρας με GET και την επαναφορά της με POST.
     // EN: Handles GET to read the board and POST to reset it.
     if($method=='GET') {
-           show_board($token);
+           show_board();
     } else if ($method=='POST') {
            reset_board();
     } else {
