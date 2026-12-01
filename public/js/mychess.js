@@ -319,9 +319,6 @@ function click_on_piece() {
         var [, x, y] = this.id.split('_');
 
         if ($(this).hasClass('pmove')) {
-             var select = $('#the_move_dest');
-             select.val(x +' '+y);
-             // do_move2();
              send_move( ($('#the_move_src').val().trim() + ' ' + x + ' ' +y).split(/\s+/));
              return;
         }
