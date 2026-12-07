@@ -4,6 +4,7 @@ var board = [];
 var status_timer = null;
 var board_request = null;
 var move_pending = false;
+var drag_source = null;
 
 $( function() {
     // EL: Σχεδιάζει τη σκακιέρα, φορτώνει τα κομμάτια και συνδέει το κουμπί επαναφοράς.
@@ -26,6 +27,7 @@ $( function() {
 function draw_empty_board(color) {
 	// EL: Σχεδιάζει τη σκακιέρα από την πλευρά του παίκτη, με σταθερά ID ανά συντεταγμένη.
 	// EN: Draws the board from the player's side, keeping coordinate IDs unchanged.
+	end_piece_drag();
 	var draw_init = {
 		W: {i1: 8, i2: 0, istep: -1, j1: 1, j2: 9, jstep: 1},
 		B: {i1: 1, i2: 9, istep: 1, j1: 8, j2: 0, jstep: -1}
@@ -42,7 +44,13 @@ function draw_empty_board(color) {
 		t += '</tr>';
 	}
 	t += '</table>';
-	$('#chess_board').html(t);
+	$('#chess_board').html(t).find('.chess_square').droppable({
+        tolerance: 'pointer',
+        accept: function() {
+            return can_drop_piece(this);
+        },
+        drop: drop_piece
+    });
 }
 
 
@@ -102,14 +110,25 @@ function leave_game() {
 function fill_board_by_data(data) {
 	// EL: Ενημερώνει το χρώμα κάθε τετραγώνου και την εικόνα του κομματιού από τα δεδομένα του API.
 	// EN: Updates each square's color and piece image using the API response.
+    end_piece_drag();
     board = data;
 	for(var i=0;i<data.length;i++) {
 		var o = data[i];
 		var id = '#square_'+ o.x +'_' + o.y;
 		var c = (o.piece!=null)?o.piece_color + o.piece:'';
-        var im = (o.piece!=null)?'<img src="images/'+c+'.png" class="piece">':'';
+        var im = (o.piece!=null)?'<img src="images/'+c+'.png" class="piece" draggable="false">':'';
 		$(id).addClass(o.b_color+'_square').children('.square_piece').html(im);
 	}
+    $('#chess_board img.piece').draggable({
+        helper: 'clone',
+        appendTo: 'body',
+        zIndex: 1000,
+        scroll: false,
+        revert: 'invalid',
+        revertDuration: 150,
+        start: start_piece_drag,
+        stop: end_piece_drag
+    });
     update_moves_selector();
 }
 
@@ -316,14 +335,45 @@ function click_on_piece() {
     // EL: Επιλέγει αφετηρία από το τετράγωνο που πατήθηκε.
     // EN: Selects the source from the clicked square.
     if (is_my_turn() && !move_pending) {
-        var [, x, y] = this.id.split('_');
+        select_move_source(this);
+    }
+}
 
-        if ($(this).hasClass('pmove')) {
-             send_move( ($('#the_move_src').val().trim() + ' ' + x + ' ' +y).split(/\s+/));
-             return;
-        }
+function select_move_source(square) {
+    var [, x, y] = square.id.split('_');
+    $('#the_move_src').val(x + ' ' + y);
+    update_moves_selector();
+}
 
-        $('#the_move_src').val(x + ' ' + y);
+function start_piece_drag() {
+    // EL: Επισημαίνει την αφετηρία και τους προορισμούς όπως το κλικ.
+    // EN: Highlights the source and destinations just like a click.
+    if (!this.classList.contains('can-drag') || !is_my_turn() || move_pending) {
+        return false;
+    }
+
+    drag_source = this.closest('.chess_square');
+    select_move_source(drag_source);
+}
+
+function can_drop_piece(square) {
+    return drag_source !== null && is_my_turn() && !move_pending
+        && drag_source.classList.contains('tomove') && square.classList.contains('pmove');
+}
+
+function drop_piece() {
+    if (can_drop_piece(this)) {
+        var [, x1, y1] = drag_source.id.split('_');
+        var [, x2, y2] = this.id.split('_');
+        end_piece_drag();
+        send_move([x1, y1, x2, y2]);
+    }
+}
+
+function end_piece_drag() {
+    if (drag_source !== null) {
+        drag_source = null;
+        $('#the_move_src').val('');
         update_moves_selector();
     }
 }
@@ -331,6 +381,17 @@ function click_on_piece() {
 function update_moves_selector() {
     // EL: Γεμίζει τη λίστα και επισημαίνει τους διαθέσιμους προορισμούς.
     // EN: Populates the list and highlights the available destinations.
+    // EL: Σύρουμε μόνο δικά μας κομμάτια που έχουν διαθέσιμη κίνηση.
+    // EN: Only our pieces with available moves can be dragged.
+    $('#chess_board img.piece').removeClass('can-drag');
+    if (is_my_turn() && !move_pending) {
+        for (var row of board) {
+            if (row.piece_color === me.piece_color && row.moves?.length) {
+                $('#square_' + row.x + '_' + row.y + ' img.piece').addClass('can-drag');
+            }
+        }
+    }
+
     var source = $('#the_move_src').val().trim();
     var select = $('#the_move_dest');
     var selected = select.val();
@@ -357,7 +418,6 @@ function update_moves_selector() {
         select.val(selected);
     }
     $('#do_move2').prop('disabled', move_pending);
-
 }
 
 function do_move2() {

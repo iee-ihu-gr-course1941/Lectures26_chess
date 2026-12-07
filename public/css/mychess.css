@@ -22,3 +22,6 @@ img.piece {width: 2.1em; height:2.8em;}
 
 #chess_table td.tomove {background-color: #8bbcff;}
 #chess_table td.pmove {background-color: #ffdf73;}
+
+img.piece.can-drag {cursor: grab;}
+img.piece.ui-draggable-dragging {cursor: grabbing; pointer-events: none;}
